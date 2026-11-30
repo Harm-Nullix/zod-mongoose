@@ -11,10 +11,7 @@ import {extractMongooseDef} from './extract-mongoose-def.js';
 import {callHookSync} from './hooks.js';
 import type {
   SchemaTypeOptions,
-  SchemaMetadata,
-  MergeOptions,
-  ConvertedDocument,
-  SchemaHydratedDocument,
+  ZodMongooseSchema,
 } from './schema-types.js';
 
 export {extractMongooseDef} from './extract-mongoose-def.js';
@@ -63,34 +60,15 @@ export function toMongooseSchema<
     TModelType
   > &
     TOptions,
-): mongoose.Schema<
-  ConvertedDocument<T, MergeOptions<SchemaMetadata<T>, NoInfer<TOptions>>>,
-  TModelType,
+): ZodMongooseSchema<
+  T,
   TInstanceMethods,
   TQueryHelpers,
-  TVirtuals,
   TStaticMethods,
-  MergeOptions<mongoose.DefaultSchemaOptions, MergeOptions<SchemaMetadata<T>, NoInfer<TOptions>>>,
-  mongoose.InferSchemaType<
-    mongoose.Schema<
-      ConvertedDocument<T, MergeOptions<SchemaMetadata<T>, NoInfer<TOptions>>>,
-      any,
-      any,
-      any,
-      any,
-      any,
-      MergeOptions<
-        mongoose.DefaultSchemaOptions,
-        MergeOptions<SchemaMetadata<T>, NoInfer<TOptions>>
-      >
-    >
-  >,
-  SchemaHydratedDocument<
-    THydratedDocumentType & TInstanceMethods & TVirtuals,
-    z.infer<T>,
-    MergeOptions<SchemaMetadata<T>, NoInfer<TOptions>>,
-    TVirtuals
-  >
+  TVirtuals,
+  THydratedDocumentType,
+  TModelType,
+  NoInfer<TOptions>
 > {
   const {schema: unwrapped, features} = unwrapZodSchema(schema);
   if (features.transformations?.length && (unwrapped as any)._def?.type === 'unknown') {

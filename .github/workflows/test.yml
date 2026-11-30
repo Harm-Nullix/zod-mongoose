@@ -61,7 +61,7 @@ jobs:
       - name: Build packages
         run: pnpm run build
 
-      - name: Type check (TypeScript 5.7 & TypeScript 7)
+      - name: Type check (TypeScript 5.7, 6.0 & 7.0)
         run: pnpm run test:types
 
       - name: Run tests and generate coverage

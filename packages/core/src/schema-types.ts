@@ -105,3 +105,49 @@ export type ConvertedDocument<T extends z.ZodTypeAny, Options> = SchemaDocument<
   z.infer<T>,
   Options
 >;
+
+export type ZodMongooseSchema<
+  T extends z.ZodTypeAny,
+  TInstanceMethods = {},
+  TQueryHelpers = {},
+  TStaticMethods = {},
+  TVirtuals = {},
+  THydratedDocumentType = mongoose.HydratedDocument<
+    z.infer<T>,
+    TVirtuals & TInstanceMethods,
+    TQueryHelpers
+  >,
+  TModelType = mongoose.Model<
+    z.infer<T>,
+    TQueryHelpers,
+    TInstanceMethods,
+    TVirtuals,
+    THydratedDocumentType
+  >,
+  TOptions extends SchemaTypeOptions = {},
+> = mongoose.Schema<
+  ConvertedDocument<T, MergeOptions<SchemaMetadata<T>, TOptions>>,
+  TModelType,
+  TInstanceMethods,
+  TQueryHelpers,
+  TVirtuals,
+  TStaticMethods,
+  MergeOptions<mongoose.DefaultSchemaOptions, MergeOptions<SchemaMetadata<T>, TOptions>>,
+  mongoose.InferSchemaType<
+    mongoose.Schema<
+      ConvertedDocument<T, MergeOptions<SchemaMetadata<T>, TOptions>>,
+      any,
+      any,
+      any,
+      any,
+      any,
+      MergeOptions<mongoose.DefaultSchemaOptions, MergeOptions<SchemaMetadata<T>, TOptions>>
+    >
+  >,
+  SchemaHydratedDocument<
+    THydratedDocumentType & TInstanceMethods & TVirtuals,
+    z.infer<T>,
+    MergeOptions<SchemaMetadata<T>, TOptions>,
+    TVirtuals
+  >
+>;

@@ -15,8 +15,14 @@ jobs:
             const issueBody = context.payload.issue.body || '';
             const labelsToAdd = new Set();
 
-            const keywords = ['core', 'docs', 'studio', 'playground', 'Zod', 'Mongoose', 'Parsing', 'Validation', 'Typing'];
+            const packageLabels = ['core', 'docs', 'studio', 'playground'];
+            for (const pkg of packageLabels) {
+              if (new RegExp(`^\\s*-\\s*\\[x\\]\\s*${pkg}\\s*$`, 'im').test(issueBody)) {
+                labelsToAdd.add(pkg);
+              }
+            }
 
+            const keywords = ['Zod', 'Mongoose', 'Parsing', 'Validation', 'Typing'];
             for (const keyword of keywords) {
               if (issueBody.includes(keyword)) {
                 labelsToAdd.add(keyword.toLowerCase());
