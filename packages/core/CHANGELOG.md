@@ -1,3 +1,12 @@
+## 3.7.0
+
+### Minor Changes
+
+- 1fb8267: added support for typescript 6 and fixed emits of schema-types
+
+  Special mentions
+  - @exptom for raising issue #130
+
 ## 3.6.0
 
 ### Minor Changes
