@@ -14,7 +14,7 @@
     "#server/*": "./server/*.ts"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.13.0",
+    "@nuxt/ui": "^4.13.1",
     "mongoose": "9.13.1",
     "@nullix/zod-mongoose": "workspace:*",
     "nuxt": "^4.6.4",
