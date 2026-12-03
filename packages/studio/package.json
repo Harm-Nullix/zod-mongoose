@@ -60,7 +60,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@nuxt/ui": "4.13.0",
+    "@nuxt/ui": "4.13.1",
     "@types/node": "26.6.11",
     "monaco-editor": "0.58.0",
     "nuxt": "^4.6.4",
