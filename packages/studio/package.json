@@ -61,8 +61,8 @@
   },
   "devDependencies": {
     "@nuxt/ui": "4.13.0",
-    "@types/node": "26.6.6",
-    "monaco-editor": "0.57.0",
+    "@types/node": "26.6.11",
+    "monaco-editor": "0.58.0",
     "nuxt": "^4.6.4",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
