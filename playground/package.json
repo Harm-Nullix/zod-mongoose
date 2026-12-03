@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.0",
-    "mongoose": "9.11.4",
+    "mongoose": "9.13.1",
     "@nullix/zod-mongoose": "workspace:*",
     "nuxt": "^4.6.4",
     "tailwindcss": "^4.3.5",
