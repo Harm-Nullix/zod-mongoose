@@ -28,7 +28,7 @@
     "mongoose": "9.13.1",
     "nuxt": "^4.6.4",
     "nuxt-llms": "0.2.0",
-    "nuxt-og-image": "^7.0.7",
+    "nuxt-og-image": "^7.3.1",
     "satori": "^0.63.2",
     "tailwindcss": "^4.3.5",
     "ufo": "^1.6.4",
