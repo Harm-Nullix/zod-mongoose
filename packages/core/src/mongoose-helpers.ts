@@ -8,12 +8,10 @@ export * from './mongoose-helpers.shared.js';
 export * from './geojson-helpers.js';
 const preprocessFn = (val: unknown) => (val === null ? undefined : val);
 export const zObjectId = (options?: MongooseMeta) => {
-  const objectIdSchema = z.custom<mongoose.Types.ObjectId>(
-    (val) => {
-      const mongooseInstance = getMongoose();
-      return mongooseInstance && val instanceof mongooseInstance.Types.ObjectId;
-    }
-  );
+  const objectIdSchema = z.custom<mongoose.Types.ObjectId>((val) => {
+    const mongooseInstance = getMongoose();
+    return mongooseInstance && val instanceof mongooseInstance.Types.ObjectId;
+  });
 
   const baseUnion = z.preprocess(
     preprocessFn,
@@ -44,18 +42,21 @@ export const zObjectId = (options?: MongooseMeta) => {
   });
 };
 
-export const zBuffer = (options?: MongooseMeta) => withMongoose(
-  z.preprocess<unknown, z.ZodCustom<Buffer, Buffer>, Buffer | Uint8Array | mongoose.mongo.Binary>(
-    (val) => {
-      const Binary = getMongoose()?.mongo.Binary;
-      return Binary && val instanceof Binary ? Buffer.from((val as mongoose.mongo.Binary).value()) : val;
-    },
-    z.custom<Buffer>((val) => val instanceof Uint8Array),
-  ),
-  {type: getMongoose()?.Schema.Types.Buffer || 'Buffer', ...options},
-);
+export const zBuffer = (options?: MongooseMeta) =>
+  withMongoose(
+    z.preprocess<unknown, z.ZodCustom<Buffer, Buffer>, Buffer | Uint8Array | mongoose.mongo.Binary>(
+      (val) => {
+        const Binary = getMongoose()?.mongo.Binary;
+        return Binary && val instanceof Binary
+          ? Buffer.from((val as mongoose.mongo.Binary).value())
+          : val;
+      },
+      z.custom<Buffer>((val) => val instanceof Uint8Array),
+    ),
+    {type: getMongoose()?.Schema.Types.Buffer || 'Buffer', ...options},
+  );
 
-export const zRef = <T extends z.ZodTypeAny>(ref: string, schema: T, options?: MongooseMeta) => {
+export const zRef = <T extends z.ZodType>(ref: string, schema: T, options?: MongooseMeta) => {
   const objectIdSchema = zObjectId();
 
   const base = z.codec(z.union([objectIdSchema, schema]), objectIdSchema as any, {

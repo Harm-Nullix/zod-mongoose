@@ -46,13 +46,12 @@ type HydrateDotPath<
                 Lean,
                 z.infer<GetTargetSchema<Base, Head>>
               >[]
-            :
-                | ReferenceResult<
-                    HydrateDotPath<z.infer<GetTargetSchema<Base, Head>>, Tail, Lean>,
-                    Lean,
-                    z.infer<GetTargetSchema<Base, Head>>
-                  >
-                | (Base[Head] & (null | undefined));
+            : | ReferenceResult<
+                  HydrateDotPath<z.infer<GetTargetSchema<Base, Head>>, Tail, Lean>,
+                  Lean,
+                  z.infer<GetTargetSchema<Base, Head>>
+                >
+              | (Base[Head] & (null | undefined));
         }
       : Base
     : Base
@@ -94,7 +93,7 @@ export type ExtractPopulatePaths<T> = {
 /** Grabs the inner raw Zod schema contained within a branded property block */
 export type GetTargetSchema<T, K extends keyof T> =
   NonNullable<UnwrapArray<T[K]>> extends {_refSchema?: infer R}
-    ? R extends z.ZodTypeAny
+    ? R extends z.ZodType
       ? R
       : never
     : never;
@@ -221,17 +220,16 @@ type DeterminePopulatedResult<
                       Lean,
                       z.infer<GetTargetSchema<DocType, PathKey>>
                     >[]
-                  :
-                      | ReferenceResult<
-                          DeterminePopulatedResult<
-                            z.infer<GetTargetSchema<DocType, PathKey>>,
-                            QueryOptionsArray<OptionsTuple<P['populate']>>,
-                            Lean
-                          >,
-                          Lean,
-                          z.infer<GetTargetSchema<DocType, PathKey>>
-                        >
-                      | (DocType[K] & (null | undefined));
+                  : | ReferenceResult<
+                        DeterminePopulatedResult<
+                          z.infer<GetTargetSchema<DocType, PathKey>>,
+                          QueryOptionsArray<OptionsTuple<P['populate']>>,
+                          Lean
+                        >,
+                        Lean,
+                        z.infer<GetTargetSchema<DocType, PathKey>>
+                      >
+                    | (DocType[K] & (null | undefined));
               }
             : HydratePopulatedPath<DocType, PathKey, Lean>
           : DocType
@@ -406,10 +404,12 @@ export type StrictQuery<
   Population extends readonly unknown[] = [],
   Lean extends boolean = false,
 > = {
-  [K in Exclude<
-    keyof NativeQuery<Result, Helpers, RawDoc, Hydrated>,
-    'populate' | 'exec' | 'orFail' | 'select' | 'transform' | 'lean'
-  >]: K extends keyof Helpers
+  [
+    K in Exclude<
+      keyof NativeQuery<Result, Helpers, RawDoc, Hydrated>,
+      'populate' | 'exec' | 'orFail' | 'select' | 'transform' | 'lean'
+    >
+  ]: K extends keyof Helpers
     ? StrictQueryHelpers<Result, DocType, Helpers, RawDoc, Hydrated, Population, Lean>[K]
     : K extends 'find' | 'findOne' | 'findById'
       ? RebindFluent<

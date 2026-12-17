@@ -74,7 +74,7 @@ export const mongooseRegistry = z.registry<MongooseMeta>();
 /**
  * A clean wrapper to attach Mongoose metadata to any Zod schema.
  */
-export function withMongoose<T extends z.ZodTypeAny, const Meta extends MongooseMeta = {}>(
+export function withMongoose<T extends z.ZodType, const Meta extends MongooseMeta = {}>(
   schema: T,
   meta: Meta = {} as Meta,
 ): T & WithSchemaMetadata<MergeOptions<SchemaMetadata<T>, Meta>> {
@@ -92,7 +92,7 @@ export function withMongoose<T extends z.ZodTypeAny, const Meta extends Mongoose
 /**
  * Recursively collect Mongoose metadata from a Zod schema and its wrappers.
  */
-export function getMongooseMeta(schema: z.ZodTypeAny): MongooseMeta {
+export function getMongooseMeta(schema: z.ZodType): MongooseMeta {
   const def = (schema as any)._def;
   if (!def) return {};
 

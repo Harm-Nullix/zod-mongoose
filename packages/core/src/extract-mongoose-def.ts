@@ -26,11 +26,7 @@ function areDefinitionsEqual(
   const rightIsSchema = mongoose && right instanceof mongoose.Schema;
 
   if (leftIsSchema || rightIsSchema) {
-    return Boolean(
-      leftIsSchema &&
-        rightIsSchema &&
-        areDefinitionsEqual(left.obj, right.obj, seen),
-    );
+    return Boolean(leftIsSchema && rightIsSchema && areDefinitionsEqual(left.obj, right.obj, seen));
   }
 
   let seenRight = seen.get(left);
@@ -55,7 +51,9 @@ function areDefinitionsEqual(
   return (
     leftKeys.length === rightKeys.length &&
     leftKeys.every(
-      (key) => Object.prototype.hasOwnProperty.call(right, key) && areDefinitionsEqual(left[key], right[key], seen),
+      (key) =>
+        Object.prototype.hasOwnProperty.call(right, key) &&
+        areDefinitionsEqual(left[key], right[key], seen),
     )
   );
 }
@@ -63,51 +61,50 @@ function areDefinitionsEqual(
 /**
  * Type-level mapping from Zod to Mongoose Schema Definitions
  */
-export type ToMongooseType<T extends z.ZodTypeAny> = (
-  T extends z.ZodObject<infer Shape>
-    ? {[K in keyof Shape]: Shape[K] extends z.ZodTypeAny ? ToMongooseType<Shape[K]> : any}
-    : T extends z.ZodArray<infer Element>
-      ? Element extends z.ZodTypeAny
-        ? Array<ToMongooseType<Element>> | {type: Array<any>; [key: string]: any}
-        : Array<any>
-      : T extends z.ZodOptional<infer Inner>
-        ? Inner extends z.ZodTypeAny
+export type ToMongooseType<T extends z.ZodType> = (T extends z.ZodObject<infer Shape>
+  ? {[K in keyof Shape]: Shape[K] extends z.ZodType ? ToMongooseType<Shape[K]> : any}
+  : T extends z.ZodArray<infer Element>
+    ? Element extends z.ZodType
+      ? Array<ToMongooseType<Element>> | {type: Array<any>; [key: string]: any}
+      : Array<any>
+    : T extends z.ZodOptional<infer Inner>
+      ? Inner extends z.ZodType
+        ? ToMongooseType<Inner>
+        : any
+      : T extends z.ZodExactOptional<infer Inner>
+        ? Inner extends z.ZodType
           ? ToMongooseType<Inner>
           : any
-        : T extends z.ZodExactOptional<infer Inner>
-          ? Inner extends z.ZodTypeAny
+        : T extends z.ZodNonOptional<infer Inner>
+          ? Inner extends z.ZodType
             ? ToMongooseType<Inner>
             : any
-          : T extends z.ZodNonOptional<infer Inner>
-            ? Inner extends z.ZodTypeAny
+          : T extends z.ZodDefault<infer Inner>
+            ? Inner extends z.ZodType
               ? ToMongooseType<Inner>
               : any
-        : T extends z.ZodDefault<infer Inner>
-          ? Inner extends z.ZodTypeAny
-            ? ToMongooseType<Inner>
-            : any
-          : T extends z.ZodNullable<infer Inner>
-            ? Inner extends z.ZodTypeAny
-              ? ToMongooseType<Inner>
-              : any
-            : any
-) & Record<string, any>;
+            : T extends z.ZodNullable<infer Inner>
+              ? Inner extends z.ZodType
+                ? ToMongooseType<Inner>
+                : any
+              : any) &
+  Record<string, any>;
 
 /**
  * THE CONVERTER (Safe AST Walker)
  * We extract the Zod type and merge it with any registered Mongoose metadata.
  */
-export function extractMongooseDef<T extends z.ZodTypeAny>(
+export function extractMongooseDef<T extends z.ZodType>(
   schema: T,
-  visited: Map<z.ZodTypeAny, any> = new Map(),
+  visited: Map<z.ZodType, any> = new Map(),
   isField = false,
   noWrap = false,
 ): ToMongooseType<T> {
   // Only call converter:before at the very beginning of a run
   if (visited.size === 0) {
-    callHookSync('converter:before', {schema: schema as z.ZodTypeAny, visited});
+    callHookSync('converter:before', {schema: schema as z.ZodType, visited});
   }
-  callHookSync('converter:start', {schema: schema as z.ZodTypeAny, visited});
+  callHookSync('converter:start', {schema: schema as z.ZodType, visited});
 
   const {schema: unwrapped, features} = unwrapZodSchema(schema);
 
@@ -116,7 +113,7 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
   const mongooseProp: any = getMongooseMeta(schema);
 
   callHookSync('converter:unwrapped', {
-    schema: schema as z.ZodTypeAny,
+    schema: schema as z.ZodType,
     unwrapped,
     features,
     meta: mongooseProp,
@@ -151,7 +148,11 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
   if (features.isNullable === true && mongooseProp.required === undefined) {
     mongooseProp.required = false;
   }
-  if (features.isNonOptional === true && features.isNullable !== true && mongooseProp.required !== false) {
+  if (
+    features.isNonOptional === true &&
+    features.isNullable !== true &&
+    mongooseProp.required !== false
+  ) {
     mongooseProp.required = true;
   }
   if (features.readOnly === true) {
@@ -173,7 +174,7 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
   const def = (unwrapped as any)._def;
   if (!def) {
     callHookSync('converter:after', {
-      schema: schema as z.ZodTypeAny,
+      schema: schema as z.ZodType,
       mongooseProp,
     });
     return mongooseProp;
@@ -188,17 +189,22 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
 
   // Handle recursion and specific types via separate handlers
   if (type === 'object') {
-    const wrapperFn = (s: z.ZodTypeAny, v: Map<z.ZodTypeAny, any>) =>
-      extractMongooseDef(s, v, true);
+    const wrapperFn = (s: z.ZodType, v: Map<z.ZodType, any>) => extractMongooseDef(s, v, true);
     const previousUnwrapped = schema === unwrapped ? undefined : visited.get(unwrapped);
-    const result = handleObject(unwrapped as any, mongooseProp, visited, wrapperFn, isField && !noWrap);
+    const result = handleObject(
+      unwrapped as any,
+      mongooseProp,
+      visited,
+      wrapperFn,
+      isField && !noWrap,
+    );
     visited.set(schema, result);
     if (schema !== unwrapped) {
       if (previousUnwrapped === undefined) visited.delete(unwrapped);
       else visited.set(unwrapped, previousUnwrapped);
     }
     callHookSync('converter:after', {
-      schema: schema as z.ZodTypeAny,
+      schema: schema as z.ZodType,
       mongooseProp: result,
     });
     if (typeof result === 'object' && result !== null && !Array.isArray(result)) {
@@ -532,19 +538,22 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
   if (type === 'literal') {
     const values: unknown[] = def.values || [def.value];
     const kind = typeof values[0];
-    const homogeneous = new Set(values.map((value) => typeof value)).size === 1 &&
+    const homogeneous =
+      new Set(values.map((value) => typeof value)).size === 1 &&
       values.every((value) => value !== null);
     const nativeTypes: Record<string, any> = {string: String, number: Number, boolean: Boolean};
     if (!mongooseProp.type) {
-      mongooseProp.type = homogeneous && nativeTypes[kind]
-        ? nativeTypes[kind]
-        : getMongoose()?.Schema.Types.Mixed || 'Mixed';
+      mongooseProp.type =
+        homogeneous && nativeTypes[kind]
+          ? nativeTypes[kind]
+          : getMongoose()?.Schema.Types.Mixed || 'Mixed';
     }
     if (homogeneous && (kind === 'string' || kind === 'number')) mongooseProp.enum = values;
     const validator = {
       validator: (value: unknown) =>
         (value === undefined && features.required === false) ||
-        (value === null && features.isNullable) || values.includes(value),
+        (value === null && features.isNullable) ||
+        values.includes(value),
       message: 'Value must match a declared Zod literal',
     };
     const previous = mongooseProp.validate;
@@ -552,7 +561,8 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
       ? [...(Array.isArray(previous) ? previous : [previous]), validator]
       : validator;
     if (mongooseProp.required === undefined) {
-      mongooseProp.required = features.isNullable || values.includes(null) ? false : features.required;
+      mongooseProp.required =
+        features.isNullable || values.includes(null) ? false : features.required;
     }
   }
 
@@ -641,7 +651,7 @@ export function extractMongooseDef<T extends z.ZodTypeAny>(
   }
 
   callHookSync('converter:after', {
-    schema: schema as z.ZodTypeAny,
+    schema: schema as z.ZodType,
     mongooseProp,
   });
 

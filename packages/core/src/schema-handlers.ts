@@ -10,8 +10,8 @@ import {callHookSync} from './hooks.js';
 export function handleObject(
   unwrapped: z.ZodObject<any>,
   mongooseProp: any,
-  visited: Map<z.ZodTypeAny, any>,
-  extractMongooseDef: (schema: z.ZodTypeAny, visited: Map<z.ZodTypeAny, any>) => any,
+  visited: Map<z.ZodType, any>,
+  extractMongooseDef: (schema: z.ZodType, visited: Map<z.ZodType, any>) => any,
   isField = false,
 ) {
   callHookSync('schema:object:before', {schema: unwrapped, mongooseProp, visited});
@@ -73,7 +73,12 @@ export function handleObject(
   // Handle explicit or default subschema request
   const shouldBeSubSchema = isField && mongooseProp.schema !== false;
 
-  if (isField && mongooseProp.schema === false && !mongooseProp.type && objectStrictness(unwrapped) !== true) {
+  if (
+    isField &&
+    mongooseProp.schema === false &&
+    !mongooseProp.type &&
+    objectStrictness(unwrapped) !== true
+  ) {
     throw new Error(
       'A strict, loose, or catchall Zod object needs a Mongoose subschema. ' +
         'Remove {schema: false} or provide a Mongoose type override.',
@@ -86,7 +91,9 @@ export function handleObject(
       const options = typeof mongooseProp.schema === 'object' ? mongooseProp.schema : {};
       const {plugins, ...schemaOptions} = options as any;
       const strict = schemaOptions.strict ?? mongooseProp.strict ?? objectStrictness(unwrapped);
-      const minimize = schemaOptions.minimize ?? mongooseProp.minimize ??
+      const minimize =
+        schemaOptions.minimize ??
+        mongooseProp.minimize ??
         (objectStrictness(unwrapped) === false ? false : undefined);
       const subSchema = new mongoose.Schema(objDef, {
         ...schemaOptions,
@@ -105,7 +112,10 @@ export function handleObject(
 
   if (mongooseProp.type) {
     const mongoose = getMongoose();
-    const isSchema = mongoose && (mongooseProp.type instanceof mongoose.Schema || mongooseProp.type.constructor?.name === 'Schema');
+    const isSchema =
+      mongoose &&
+      (mongooseProp.type instanceof mongoose.Schema ||
+        mongooseProp.type.constructor?.name === 'Schema');
 
     // If there is a type override, merge the object definition into the result unless it's a Schema
     if (!isSchema) {
@@ -148,8 +158,8 @@ export function handleObject(
 export function handleArray(
   unwrapped: z.ZodArray<any> | z.ZodSet<any> | z.ZodTuple<any>,
   mongooseProp: any,
-  visited: Map<z.ZodTypeAny, any>,
-  extractMongooseDef: (schema: z.ZodTypeAny, visited: Map<z.ZodTypeAny, any>) => any,
+  visited: Map<z.ZodType, any>,
+  extractMongooseDef: (schema: z.ZodType, visited: Map<z.ZodType, any>) => any,
 ) {
   callHookSync('schema:array:before', {schema: unwrapped, mongooseProp, visited});
   const element =
@@ -161,22 +171,29 @@ export function handleArray(
   const mongoose = getMongoose();
   // A tuple has a different schema at every position. A Mixed element avoids
   // destructive casting; the Zod lifecycle validator checks each position.
-  let innerDef = unwrapped instanceof z.ZodTuple
-    ? {type: mongoose?.Schema.Types.Mixed || 'Mixed'}
-    : element
-    ? extractMongooseDef(element, visited)
-    : mongoose?.Schema.Types.Mixed || 'Mixed';
+  let innerDef =
+    unwrapped instanceof z.ZodTuple
+      ? {type: mongoose?.Schema.Types.Mixed || 'Mixed'}
+      : element
+        ? extractMongooseDef(element, visited)
+        : mongoose?.Schema.Types.Mixed || 'Mixed';
 
   if (unwrapped instanceof z.ZodTuple) {
     const {items, rest} = (unwrapped as any)._def;
-    const definitions = [...items, ...(rest ? [rest] : [])]
-      .map((item) => extractMongooseDef(item, visited));
+    const copyOfUnwrappedDef = [...items, ...(rest ? [rest] : [])];
+    const definitions = copyOfUnwrappedDef.map((v) => extractMongooseDef(v, visited));
     const first = definitions[0];
     // Homogeneous, unconstrained primitive tuples can keep native casting
     // (including GeoJSON coordinates). Position-specific schemas use Mixed.
-    if (first && [String, Number, Boolean, Date, BigInt].includes(first.type) &&
-      definitions.every((definition) => definition.type === first.type &&
-        Object.keys(definition).every((key) => key === 'type' || key === 'required'))) {
+    if (
+      first &&
+      [String, Number, Boolean, Date, BigInt].includes(first.type) &&
+      definitions.every(
+        (definition) =>
+          definition.type === first.type &&
+          Object.keys(definition).every((key) => key === 'type' || key === 'required'),
+      )
+    ) {
       innerDef = first;
     }
   }
@@ -204,7 +221,9 @@ export function handleArray(
       ];
       mongooseProp.discriminators = discriminators;
     } else {
-      const simple = typeof innerDef === 'object' && innerDef !== null &&
+      const simple =
+        typeof innerDef === 'object' &&
+        innerDef !== null &&
         Object.keys(innerDef).every((key) => key === 'type' || key === 'required');
       mongooseProp.type = [simple ? (innerDef as any).type : innerDef];
       // Mongoose also needs ref on the array for population/query inference.
@@ -222,8 +241,8 @@ export function handleArray(
 export function handleRecord(
   unwrapped: z.ZodRecord<any, any> | z.ZodMap<any, any>,
   mongooseProp: any,
-  visited: Map<z.ZodTypeAny, any>,
-  extractMongooseDef: (schema: z.ZodTypeAny, visited: Map<z.ZodTypeAny, any>) => any,
+  visited: Map<z.ZodType, any>,
+  extractMongooseDef: (schema: z.ZodType, visited: Map<z.ZodType, any>) => any,
 ) {
   callHookSync('schema:record:before', {schema: unwrapped, mongooseProp, visited});
   const type = (unwrapped as any)._def?.type;

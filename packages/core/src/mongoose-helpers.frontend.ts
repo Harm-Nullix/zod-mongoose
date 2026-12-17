@@ -8,14 +8,16 @@ export * from './geojson-helpers.js';
 
 const preprocessFn = (val: unknown) => (val === null ? undefined : val);
 
-export const zObjectId = (options?: MongooseMeta) => withMongoose(
+export const zObjectId = (options?: MongooseMeta) =>
+  withMongoose(
     z.preprocess(preprocessFn, z.string().regex(/^[\dA-Fa-f]{24}$/, 'Invalid ObjectId')),
     {type: 'ObjectId', ...options},
   );
 
-export const zBuffer = (options?: MongooseMeta) => withMongoose(z.instanceof(Uint8Array), {type: 'Buffer', ...options});
+export const zBuffer = (options?: MongooseMeta) =>
+  withMongoose(z.instanceof(Uint8Array), {type: 'Buffer', ...options});
 
-export const zRef = <T extends z.ZodTypeAny>(ref: string, schema: T, options?: MongooseMeta) => {
+export const zRef = <T extends z.ZodType>(ref: string, schema: T, options?: MongooseMeta) => {
   const objectIdSchema = zObjectId();
 
   const base = z.codec(z.union([objectIdSchema, schema]), objectIdSchema as any, {

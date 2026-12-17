@@ -9,10 +9,7 @@ import {storageSchema} from './storage-schema.js';
 import {getMongoose} from './config.js';
 import {extractMongooseDef} from './extract-mongoose-def.js';
 import {callHookSync} from './hooks.js';
-import type {
-  SchemaTypeOptions,
-  ZodMongooseSchema,
-} from './schema-types.js';
+import type {SchemaTypeOptions, ZodMongooseSchema} from './schema-types.js';
 
 export {extractMongooseDef} from './extract-mongoose-def.js';
 export type {ToMongooseType} from './extract-mongoose-def.js';
@@ -30,7 +27,7 @@ function modelNameFromCollection(collection: string): string {
  * Converts a Zod schema to a Mongoose Schema instance.
  */
 export function toMongooseSchema<
-  T extends z.ZodTypeAny,
+  T extends z.ZodType,
   TInstanceMethods = {},
   TQueryHelpers = {},
   TStaticMethods = {},

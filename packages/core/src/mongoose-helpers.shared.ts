@@ -9,7 +9,7 @@ type StringLiteral<T> = T extends string ? (string extends T ? never : T) : neve
 // 1. LIGHTWEIGHT BRANDING & ENGINE TYPES
 // ============================================================================
 
-export type ZRefBrand<S extends z.ZodTypeAny> = {
+export type ZRefBrand<S extends z.ZodType> = {
   readonly _isZRef: true;
   readonly _refSchema: S;
 };
@@ -19,14 +19,14 @@ type ExtractRefSchema<T> =
   T extends ZRefBrand<infer S>
     ? S
     : T extends {_refSchema: infer S}
-      ? S extends z.ZodTypeAny
+      ? S extends z.ZodType
         ? S
         : T
       : T extends {_isZRef?: true; _refSchema?: infer S}
-        ? NonNullable<S> extends z.ZodTypeAny
+        ? NonNullable<S> extends z.ZodType
           ? NonNullable<S>
           : T
-        : T extends z.ZodTypeAny
+        : T extends z.ZodType
           ? T extends {unwrap: () => infer U}
             ? ExtractRefSchema<U>
             : T extends {_def: {innerType: infer I}}
@@ -55,7 +55,7 @@ type HasZRef<T> =
 
 type DeepUnwrapZRef<T> =
   HasZRef<T> extends false
-    ? T extends z.ZodTypeAny
+    ? T extends z.ZodType
       ? z.infer<T> extends mongoose.Types.ObjectId
         ? IsomorphicObjectId
         : z.infer<T>
@@ -76,7 +76,7 @@ type DeepUnwrapZRef<T> =
                 : DeepUnwrapZRef<I>
             : T extends {unwrap: () => infer U}
               ? DeepUnwrapZRef<U>
-              : ExtractRefSchema<T> extends z.ZodTypeAny
+              : ExtractRefSchema<T> extends z.ZodType
                 ? z.infer<ExtractRefSchema<T>> extends mongoose.Types.ObjectId
                   ? IsomorphicObjectId
                   : z.infer<ExtractRefSchema<T>>
@@ -89,7 +89,7 @@ type UnwrapZRefSchema<T> =
       ? z.ZodObject<{[P in keyof Shape]: UnwrapZRefSchema<Shape[P]>}>
       : T extends {_def: {schema: infer S}}
         ? UnwrapZRefSchema<S>
-        : ExtractRefSchema<T> extends z.ZodTypeAny
+        : ExtractRefSchema<T> extends z.ZodType
           ? ExtractRefSchema<T>
           : T;
 
@@ -105,7 +105,7 @@ export function populateZodSchema<S extends z.ZodObject<any>, K extends keyof S[
   const newShape: any = {...shape};
   const keysToPopulate = (keys as string[]) || Object.keys(shape);
 
-  const populateField = (field: z.ZodTypeAny): z.ZodTypeAny => {
+  const populateField = (field: z.ZodType): z.ZodType => {
     const meta = getMongooseMeta(field);
     const {schema: unwrapped, features} = unwrapZodSchema(field);
 
@@ -124,7 +124,9 @@ export function populateZodSchema<S extends z.ZodObject<any>, K extends keyof S[
     if (result !== field && result !== unwrapped) {
       if (features.isOptional && !(result instanceof z.ZodOptional)) result = result.optional();
       if (features.isNullable && !(result instanceof z.ZodNullable)) result = result.nullable();
-      if (features.default !== undefined && !(result instanceof z.ZodDefault)) result = result.default(features.default);
+      if (features.default !== undefined && !(result instanceof z.ZodDefault)) {
+        result = result.default(features.default);
+      }
     }
 
     return result;

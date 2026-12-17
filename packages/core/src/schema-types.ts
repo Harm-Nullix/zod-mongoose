@@ -25,9 +25,9 @@ type TimestampFields<Options> = Options extends {timestamps: infer Timestamps}
     ? {createdAt: Date; updatedAt: Date}
     : Timestamps extends object
       ? {
-          [K in
-            | TimestampKey<Timestamps, 'createdAt'>
-            | TimestampKey<Timestamps, 'updatedAt'>]: Date;
+          [
+            K in TimestampKey<Timestamps, 'createdAt'> | TimestampKey<Timestamps, 'updatedAt'>
+          ]: Date;
         }
       : {}
   : {};
@@ -101,13 +101,10 @@ export type SchemaHydratedDocument<Hydrated, Raw, Options, Virtuals = {}> = Hydr
           toJSON: SchemaSerializer<Raw, Options, Virtuals>;
         }
   : never;
-export type ConvertedDocument<T extends z.ZodTypeAny, Options> = SchemaDocument<
-  z.infer<T>,
-  Options
->;
+export type ConvertedDocument<T extends z.ZodType, Options> = SchemaDocument<z.infer<T>, Options>;
 
 export type ZodMongooseSchema<
-  T extends z.ZodTypeAny,
+  T extends z.ZodType,
   TInstanceMethods = {},
   TQueryHelpers = {},
   TStaticMethods = {},
