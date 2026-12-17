@@ -3,20 +3,30 @@ import type mongoose from 'mongoose';
 import {withMongoose, MongooseMeta} from './registry.js';
 import {getMongoose} from './config.js';
 import {ZRefBrand} from './mongoose-helpers.shared.js';
+import {
+  attachJsonSchema,
+  BUFFER_JSON_SCHEMA,
+  OBJECT_ID_JSON_SCHEMA,
+} from './json-schema-helpers.js';
 
 export * from './mongoose-helpers.shared.js';
 export * from './geojson-helpers.js';
 const preprocessFn = (val: unknown) => (val === null ? undefined : val);
 export const zObjectId = (options?: MongooseMeta) => {
-  const objectIdSchema = z.custom<mongoose.Types.ObjectId>((val) => {
-    const mongooseInstance = getMongoose();
-    return mongooseInstance && val instanceof mongooseInstance.Types.ObjectId;
-  });
-
-  const baseUnion = z.preprocess(
-    preprocessFn,
-    z.union([objectIdSchema, z.string().regex(/^[\dA-Fa-f]{24}$/, 'Invalid ObjectId')]),
+  const objectIdSchema = attachJsonSchema(
+    z.custom<mongoose.Types.ObjectId>((val) => {
+      const mongooseInstance = getMongoose();
+      return mongooseInstance && val instanceof mongooseInstance.Types.ObjectId;
+    }),
+    OBJECT_ID_JSON_SCHEMA,
   );
+
+  const unionSchema = attachJsonSchema(
+    z.union([objectIdSchema, z.string().regex(/^[\dA-Fa-f]{24}$/, 'Invalid ObjectId')]),
+    OBJECT_ID_JSON_SCHEMA,
+  );
+
+  const baseUnion = z.preprocess(preprocessFn, unionSchema);
 
   // Define the input type validation (Accepts ObjectId OR String)
   const inputSchema = z.codec(baseUnion, objectIdSchema, {
@@ -51,7 +61,10 @@ export const zBuffer = (options?: MongooseMeta) =>
           ? Buffer.from((val as mongoose.mongo.Binary).value())
           : val;
       },
-      z.custom<Buffer>((val) => val instanceof Uint8Array),
+      attachJsonSchema(
+        z.custom<Buffer>((val) => val instanceof Uint8Array),
+        BUFFER_JSON_SCHEMA,
+      ),
     ),
     {type: getMongoose()?.Schema.Types.Buffer || 'Buffer', ...options},
   );

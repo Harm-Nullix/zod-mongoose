@@ -1,6 +1,7 @@
 import {z} from 'zod/v4';
 import {withMongoose, MongooseMeta} from './registry.js';
 import {ZRefBrand} from './mongoose-helpers.shared.js';
+import {attachJsonSchema, BUFFER_JSON_SCHEMA} from './json-schema-helpers.js';
 import type mongoose from 'mongoose'; // Type-only import
 
 export * from './mongoose-helpers.shared.js';
@@ -15,7 +16,10 @@ export const zObjectId = (options?: MongooseMeta) =>
   );
 
 export const zBuffer = (options?: MongooseMeta) =>
-  withMongoose(z.instanceof(Uint8Array), {type: 'Buffer', ...options});
+  withMongoose(
+    z.preprocess((val) => val, attachJsonSchema(z.instanceof(Uint8Array), BUFFER_JSON_SCHEMA)),
+    {type: 'Buffer', ...options},
+  );
 
 export const zRef = <T extends z.ZodType>(ref: string, schema: T, options?: MongooseMeta) => {
   const objectIdSchema = zObjectId();
