@@ -1,5 +1,13 @@
 # @nullix/zod-mongoose-studio
 
+## 3.7.1
+
+### Patch Changes
+
+- f3aec51: Added attachJsonSchema to fix issue 144, thanks to @EmilianoBruni for reporting
+- Updated dependencies [f3aec51]
+  - @nullix/zod-mongoose@3.7.1
+
 ## 3.7.0
 
 ### Minor Changes

@@ -1,3 +1,9 @@
+## 3.7.1
+
+### Patch Changes
+
+- f3aec51: Added attachJsonSchema to fix issue 144, thanks to @EmilianoBruni for reporting
+
 ## 3.7.0
 
 ### Minor Changes
