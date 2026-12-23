@@ -23,7 +23,7 @@
     "@nuxtjs/mcp-toolkit": "^0.24.5",
     "@nuxtjs/mdc": "^0.23.4",
     "@resvg/resvg-js": "^2.6.2",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "minimark": "^1.0.0",
     "mongoose": "9.13.6",
     "nuxt": "^4.6.4",
