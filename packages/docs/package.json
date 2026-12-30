@@ -29,7 +29,7 @@
     "nuxt": "^4.6.4",
     "nuxt-llms": "0.2.0",
     "nuxt-og-image": "^7.3.1",
-    "satori": "^0.63.2",
+    "satori": "^0.67.1",
     "tailwindcss": "^4.3.5",
     "ufo": "^1.6.4",
     "unist-util-visit": "^5.2.0",
